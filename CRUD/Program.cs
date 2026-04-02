@@ -58,7 +58,7 @@ void ViewAllProducts()
     Console.WriteLine("\n=== Todos los productos ===");
     foreach (var product in products)
     {
-        Console.WriteLine($"ID: {product.Id}, Nombre: {product.Name}, Precio: {FormatCurrency(product.Price)}, Stock: {product.Stock}");
+        Console.WriteLine($"ID: {product.Id}, Nombre: {product.Name}, Precio: {FormatCurrency(product.Price)}, Stock: {product.Stock}, Creado: {FormatDate(product.CreatedAt)}, Actualizado: {FormatNullableDate(product.UpdatedAt)}");
     }
 }
 
@@ -183,3 +183,5 @@ void DeleteProduct()
 }
 
 string FormatCurrency(decimal value) => value.ToString("C2", esCulture);
+string FormatDate(DateTime dateTime) => dateTime.ToString("dd/MM/yyyy HH:mm", esCulture);
+string FormatNullableDate(DateTime? dateTime) => dateTime.HasValue ? dateTime.Value.ToString("dd/MM/yyyy HH:mm", esCulture) : "N/A";
