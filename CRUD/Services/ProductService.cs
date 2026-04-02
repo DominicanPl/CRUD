@@ -19,6 +19,34 @@ public class ProductService
         return _products.OrderBy(p => p.Id).ToList();
     }
 
+    public List<Product> GetLowStockProducts(int threshold = 5)
+    {
+        return _products
+            .Where(p => p.Stock <= threshold)
+            .OrderBy(p => p.Stock)
+            .ThenBy(p => p.Id)
+            .ToList();
+    }
+
+    public List<Product> SearchProducts(string term)
+    {
+        if (string.IsNullOrWhiteSpace(term))
+            return [];
+
+        term = term.Trim();
+        var matches = _products.Where(p => p.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+        if (int.TryParse(term, out int id))
+        {
+            matches = matches.Concat(_products.Where(p => p.Id == id));
+        }
+
+        return matches
+            .DistinctBy(p => p.Id)
+            .OrderBy(p => p.Id)
+            .ToList();
+    }
+
     public Product? GetProductById(int id)
     {
         return _products.FirstOrDefault(p => p.Id == id);
@@ -28,6 +56,9 @@ public class ProductService
     {
         try
         {
+            if (!IsValidProduct(product))
+                return false;
+
             product.Id = _products.Any() ? _products.Max(p => p.Id) + 1 : 1;
             _products.Add(product);
             SaveProducts();
@@ -43,11 +74,14 @@ public class ProductService
     {
         try
         {
+            if (!IsValidProduct(product))
+                return false;
+
             var existing = _products.FirstOrDefault(p => p.Id == product.Id);
             if (existing == null)
                 return false;
 
-            existing.Name = product.Name;
+            existing.Name = product.Name.Trim();
             existing.Price = product.Price;
             existing.Stock = product.Stock;
             existing.UpdatedAt = DateTime.UtcNow;
@@ -76,6 +110,14 @@ public class ProductService
         {
             return false;
         }
+    }
+
+    private static bool IsValidProduct(Product product)
+    {
+        return product is not null
+            && !string.IsNullOrWhiteSpace(product.Name)
+            && product.Price >= 0
+            && product.Stock >= 0;
     }
 
     private void LoadProducts()
