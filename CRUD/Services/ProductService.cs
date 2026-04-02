@@ -19,6 +19,11 @@ public class ProductService
         return _products.OrderBy(p => p.Id).ToList();
     }
 
+    public decimal GetTotalInventoryValue()
+    {
+        return _products.Sum(product => product.Price * product.Stock);
+    }
+
     public Product? GetProductById(int id)
     {
         return _products.FirstOrDefault(p => p.Id == id);

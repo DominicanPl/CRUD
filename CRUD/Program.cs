@@ -1,8 +1,9 @@
 ﻿using CRUD.Models;
 using CRUD.Services;
-using System.Text.Json;
+using System.Globalization;
 
 var productService = new ProductService("products.json");
+var esCulture = CultureInfo.GetCultureInfo("es-ES");
 
 bool running = true;
 while (running)
@@ -12,7 +13,8 @@ while (running)
     Console.WriteLine("2. Agregar un producto");
     Console.WriteLine("3. Editar un producto");
     Console.WriteLine("4. Borrar un producto");
-    Console.WriteLine("5. Salir");
+    Console.WriteLine("5. Ver valor total del inventario");
+    Console.WriteLine("6. Salir");
     Console.Write("Selecciona una opción: ");
 
     string option = Console.ReadLine() ?? "";
@@ -32,6 +34,9 @@ while (running)
             DeleteProduct();
             break;
         case "5":
+            ViewInventoryValue();
+            break;
+        case "6":
             running = false;
             Console.WriteLine("¡Adiós!");
             break;
@@ -53,8 +58,14 @@ void ViewAllProducts()
     Console.WriteLine("\n=== Todos los productos ===");
     foreach (var product in products)
     {
-        Console.WriteLine($"ID: {product.Id}, Nombre: {product.Name}, Precio: ${product.Price}, Stock: {product.Stock}");
+        Console.WriteLine($"ID: {product.Id}, Nombre: {product.Name}, Precio: {FormatCurrency(product.Price)}, Stock: {product.Stock}");
     }
+}
+
+void ViewInventoryValue()
+{
+    decimal totalValue = productService.GetTotalInventoryValue();
+    Console.WriteLine($"\nValor total del inventario: {FormatCurrency(totalValue)}");
 }
 
 void AddProduct()
@@ -93,6 +104,7 @@ void AddProduct()
     if (productService.AddProduct(product))
     {
         Console.WriteLine("¡Producto agregado exitosamente!");
+        Console.WriteLine($"Precio registrado: {FormatCurrency(price)}");
     }
     else
     {
@@ -121,9 +133,18 @@ void UpdateProduct()
     if (!string.IsNullOrWhiteSpace(name))
         product.Name = name;
 
-    Console.Write($"Introduce el nuevo precio (actual: ${product.Price}): ");
-    if (decimal.TryParse(Console.ReadLine(), out decimal price) && price >= 0)
-        product.Price = price;
+    Console.Write($"Introduce el nuevo precio (actual: {FormatCurrency(product.Price)}): ");
+    string? priceInput = Console.ReadLine();
+    if (!string.IsNullOrWhiteSpace(priceInput))
+    {
+        if (decimal.TryParse(priceInput, out decimal price) && price >= 0)
+            product.Price = price;
+        else
+        {
+            Console.WriteLine("Precio inválido.");
+            return;
+        }
+    }
 
     Console.Write($"Introduce la nueva cantidad de stock (actual: {product.Stock}): ");
     if (int.TryParse(Console.ReadLine(), out int stock) && stock >= 0)
@@ -134,6 +155,7 @@ void UpdateProduct()
     if (productService.UpdateProduct(product))
     {
         Console.WriteLine("¡Producto actualizado exitosamente!");
+        Console.WriteLine($"Precio actualizado: {FormatCurrency(product.Price)}");
     }
     else
     {
@@ -159,3 +181,5 @@ void DeleteProduct()
         Console.WriteLine("Producto no encontrado o error al borrar.");
     }
 }
+
+string FormatCurrency(decimal value) => value.ToString("C2", esCulture);
